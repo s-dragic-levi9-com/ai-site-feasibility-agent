@@ -1,0 +1,74 @@
+# Environment variables (sensitive credentials)
+.env.local
+.env.*.local
+.env
+
+# Node modules (too large, can be reinstalled)
+node_modules/
+frontend/node_modules/
+
+# Build artifacts
+.next/
+frontend/.next/
+dist/
+build/
+
+# Package manager lock files (optional - choose one approach)
+# Uncomment if you want to commit lock files:
+# npm-shrinkwrap.json
+# package-lock.json (already tracked if committed once)
+
+# OS files
+.DS_Store
+.AppleDouble
+.LSOverride
+.Windows
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.vim/
+.sublime-project
+.sublime-workspace
+*.iml
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# AWS SAM build
+.aws-sam/
+samconfig.toml
+infra/.aws-sam/
+
+# Local development
+.cache/
+tmp/
+temp/
+
+# Test coverage
+coverage/
+*.coverage
+
+# Sensitive files
+aws-credentials.json
+credentials.json
+secrets.json
+*.pem
+*.key
+.ssh/
+
+# DynamoDB Local (if used)
+dynamodb-local/
+*.db
+
+# Node version managers
+.nvmrc
+.node-version

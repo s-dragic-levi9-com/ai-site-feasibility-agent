@@ -1,0 +1,154 @@
+================================================================================
+                TEST DATA & CHAT INPUT — Quick Reference
+================================================================================
+
+COPY & PASTE ONE OF THESE INTO THE CHAT BOX:
+
+┌─ SCENARIO 1: HIGH Congestion (Testing Phased Approach) ─────────────────────┐
+│                                                                              │
+│  Logistics distribution center Rotterdam, 20,000 m², grid congestion issue   │
+│                                                                              │
+│  Expected Results:                                                           │
+│  ✓ Grid: HIGH congestion (18-48 month delay)                                │
+│  ✓ Roof: 1,200-2,200 kWp                                                    │
+│  ✓ Similar: Case 001 (Rotterdam Logistics DC, 1,800 kWp)                    │
+│  ✓ Recommendation: Phased deployment (900+900 kWp) + battery storage         │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+┌─ SCENARIO 2: MEDIUM Congestion (Testing Battery Smoothing) ────────────────┐
+│                                                                              │
+│  Industrial warehouse Amsterdam, 8,000 m², energy cost reduction needed      │
+│                                                                              │
+│  Expected Results:                                                           │
+│  ✓ Grid: MEDIUM congestion (6-18 month delay)                               │
+│  ✓ Roof: 960-1,430 kWp                                                      │
+│  ✓ Similar: Case 002 (Amsterdam Warehouse, 1,200 kWp)                       │
+│  ✓ Recommendation: Hybrid approach with battery smoothing (400 kWh)          │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+┌─ SCENARIO 3: LOW Congestion (Testing Fast Track) ──────────────────────────┐
+│                                                                              │
+│  Retail shopping center Friesland, 5,000 m², fast installation needed        │
+│                                                                              │
+│  Expected Results:                                                           │
+│  ✓ Grid: LOW congestion (1-6 month delay)                                   │
+│  ✓ Roof: 300-450 kWp                                                        │
+│  ✓ Similar: Case 005 (Friesland Retail, 400 kWp)                            │
+│  ✓ Recommendation: Targeted placement + micro-inverters                      │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+================================================================================
+                        AVAILABLE REGIONS (Copy Any)
+================================================================================
+
+🔴 HIGH CONGESTION:
+   • "Warehouse Amsterdam, 8,000 m², solar needed"          [Postcode 10]
+   • "Industrial Rotterdam, 15,000 m², grid delays concern"  [Postcode 30]
+
+🟡 MEDIUM CONGESTION:
+   • "Office Den Haag, 10,000 m²"                            [Postcode 25]
+   • "Office park Utrecht, 8,500 m², net-zero target"        [Postcode 35]
+
+🟢 LOW CONGESTION:
+   • "Agricultural facility Limburg, 5,000 m²"               [Postcode 62]
+   • "Retail center Friesland, 6,000 m²"                     [Postcode 90]
+   • "Industrial Groningen, 7,000 m²"                        [Postcode 97]
+
+================================================================================
+                         BUILDING TYPES RECOGNIZED
+================================================================================
+
+Type              Coverage    Best For                  Example Region
+─────────────────────────────────────────────────────────────────────────
+logistics         45-70%      Large flat roofs          Rotterdam (30xx)
+warehouse         40-65%      Mixed obstacles           Amsterdam (10xx)
+industrial        40-65%      Factory floors            Groningen (97xx)
+office            30-55%      Multiple buildings        Utrecht (35xx)
+retail            25-45%      Pitched roofs, tenants    Friesland (90xx)
+
+================================================================================
+                    5 CASE STUDIES WILL BE REFERENCED
+================================================================================
+
+1. Rotterdam Logistics DC (1,800 kWp)      — Phased approach for grid congestion
+2. Amsterdam Warehouse (1,200 kWp)         — Battery smoothing + export limiting
+3. Utrecht Office Park (850 kWp)           — Mixed-tilt for net-zero
+4. Limburg Agricultural (500 kWp)          — Modular 3-year rollout
+5. Friesland Retail (400 kWp)              — Micro-inverters for transparency
+
+================================================================================
+                          BRIEF SECTIONS YOU'LL GET
+================================================================================
+
+✓ Executive Summary          — Overview of your project
+✓ Grid Assessment            — Congestion level + connection delay + mitigations
+✓ Solar Potential            — kWp range + assumptions
+✓ Recommended Next Steps     — Actionable recommendations
+✓ Similar References         — 2-3 case studies like yours
+✓ Disclaimer                 — "Indicative PoC" notation
+
+================================================================================
+                               WORKFLOW
+================================================================================
+
+1. Open http://localhost:3000
+2. Toggle language (EN or NL)
+3. Copy one scenario above → paste in chat box
+4. Click "Assess" button
+5. 🔄 Watch real-time progress streaming:
+   ✓ Checking grid congestion...
+   ✓ Estimating roof capacity...
+   ✓ Finding similar projects...
+   ✓ Generating feasibility brief...
+6. Review brief card (all sections populated)
+7. Click "Send to Sales" → Brief stored + brief_id returned
+
+✅ DONE! You've completed a full assessment cycle.
+
+================================================================================
+                            PRO TIPS
+================================================================================
+
+✅ DO:
+   • Include location name (Amsterdam, Rotterdam, Utrecht, etc.)
+   • Include area in m² (helps accurate capacity estimate)
+   • Mention business goal (ESG, cost reduction, timeline, etc.)
+   • Use either English or Dutch (toggle works for both)
+
+❌ DON'T:
+   • Vague: "A building needs solar"
+   • Missing area: "Large warehouse in Netherlands"
+   • No location: "Industrial facility" (can't map to grid region)
+
+💡 TRY:
+   • Small area: "Office Den Haag, 1,000 m²"
+   • Large area: "Logistics Rotterdam, 50,000 m²"
+   • Different languages: Toggle NL button (same content, translated)
+   • Mixed input: Combine regions/types in one message
+
+================================================================================
+                        FILES TO EXPLORE
+================================================================================
+
+Test Data Files:
+  • data/congestion-data.json        — 7 regions, grid delays
+  • data/config.json                 — Roof coverage ratios
+  • data/case-studies/*.md           — 5 case study documents
+
+UI & Translations:
+  • frontend/src/i18n/labels.ts      — All UI labels (NL/EN)
+  • frontend/src/types/index.ts      — Data structures
+
+Documentation:
+  • CHAT_INPUT_GUIDE.md              — Detailed input examples
+  • TEST_DATA_DETAILS.md             — How data flows
+  • QUICK_DEMO.md                    — Quick cheat sheet
+
+================================================================================
+
+Ready? Open http://localhost:3000 and start testing! 🚀
+
+================================================================================

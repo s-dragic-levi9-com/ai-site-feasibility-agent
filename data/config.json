@@ -1,0 +1,34 @@
+{
+  "config_version": "2026-03-01",
+  "defaults": {
+    "kwp_per_m2_min": 0.12,
+    "kwp_per_m2_max": 0.18
+  },
+  "building_type_overrides": {
+    "logistics_dc": {
+      "coverage_ratio_min": 0.45,
+      "coverage_ratio_max": 0.70,
+      "notes": "Flat roof; large unobstructed areas; typical for PV installations"
+    },
+    "industrial": {
+      "coverage_ratio_min": 0.40,
+      "coverage_ratio_max": 0.65,
+      "notes": "Flat to pitched; may have rooftop equipment"
+    },
+    "office": {
+      "coverage_ratio_min": 0.30,
+      "coverage_ratio_max": 0.55,
+      "notes": "Mixed roof types; more obstacles (HVAC, skylights)"
+    },
+    "retail": {
+      "coverage_ratio_min": 0.25,
+      "coverage_ratio_max": 0.45,
+      "notes": "Often pitched; limited unobstructed area"
+    },
+    "other": {
+      "coverage_ratio_min": 0.20,
+      "coverage_ratio_max": 0.40,
+      "notes": "Conservative estimate"
+    }
+  }
+}

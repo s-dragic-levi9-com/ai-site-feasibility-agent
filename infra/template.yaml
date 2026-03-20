@@ -1,0 +1,184 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: 'AI Site Feasibility Agent Infrastructure (SAM Template)'
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+      - staging
+      - prod
+  
+  AwsRegion:
+    Type: String
+    Default: us-east-1
+    Description: AWS region for Bedrock and other services
+
+Globals:
+  Function:
+    Timeout: 30
+    MemorySize: 512
+    Runtime: nodejs18.x
+    Environment:
+      Variables:
+        ENVIRONMENT: !Ref Environment
+
+Resources:
+  # S3 Bucket for congestion data and config
+  FeasibilityAgentBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub 'sunrock-feasibility-agent-${Environment}-${AWS::AccountId}'
+      VersioningConfiguration:
+        Status: Enabled
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  # DynamoDB Table for approved briefs
+  ApprovedBriefsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub 'ApprovedBriefs-${Environment}'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: brief_id
+          AttributeType: S
+        - AttributeName: run_id
+          AttributeType: S
+        - AttributeName: created_at
+          AttributeType: S
+      KeySchema:
+        - AttributeName: brief_id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: RunIdIndex
+          KeySchema:
+            - AttributeName: run_id
+              KeyType: HASH
+            - AttributeName: created_at
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      TimeToLiveSpecification:
+        AttributeName: ttl_epoch_seconds
+        Enabled: true
+      StreamSpecification:
+        StreamViewType: NEW_AND_OLD_IMAGES
+
+  # Lambda Execution Role
+  LambdaExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: S3ReadAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:GetObject
+                Resource: !Sub '${FeasibilityAgentBucket.Arn}/*'
+        - PolicyName: DynamoDBAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:Query
+                Resource: !GetAtt ApprovedBriefsTable.Arn
+        - PolicyName: BedrockAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - bedrock:InvokeModel
+                  - bedrock-runtime:InvokeAgent
+                Resource: '*'
+
+  # Lambda 1: lookup_grid_congestion
+  LookupGridCongestionFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'lookup-grid-congestion-${Environment}'
+      CodeUri: ../lambdas/lookup-grid-congestion
+      Handler: index.handler
+      Role: !GetAtt LambdaExecutionRole.Arn
+      Environment:
+        Variables:
+          S3_BUCKET: !Ref FeasibilityAgentBucket
+
+  # Lambda 2: estimate_roof_capacity
+  EstimateRoofCapacityFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'estimate-roof-capacity-${Environment}'
+      CodeUri: ../lambdas/estimate-roof-capacity
+      Handler: index.handler
+      Role: !GetAtt LambdaExecutionRole.Arn
+      Environment:
+        Variables:
+          S3_BUCKET: !Ref FeasibilityAgentBucket
+
+  # Lambda 3: find_similar_projects
+  FindSimilarProjectsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'find-similar-projects-${Environment}'
+      CodeUri: ../lambdas/find-similar-projects
+      Handler: index.handler
+      Role: !GetAtt LambdaExecutionRole.Arn
+
+  # Lambda 4: generate_feasibility_brief
+  GenerateFeasibilityBriefFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'generate-feasibility-brief-${Environment}'
+      CodeUri: ../lambdas/generate-feasibility-brief
+      Handler: index.handler
+      Role: !GetAtt LambdaExecutionRole.Arn
+
+  # Bedrock Knowledge Base (for case studies)
+  # Note: This would need to be created separately or via Bedrock console
+  # Include reference to ARN when created
+
+Outputs:
+  S3BucketName:
+    Description: S3 bucket for congestion data and config
+    Value: !Ref FeasibilityAgentBucket
+  
+  DynamoDBTableName:
+    Description: DynamoDB table for approved briefs
+    Value: !Ref ApprovedBriefsTable
+  
+  LookupGridCongestionFunctionArn:
+    Description: ARN of lookup_grid_congestion Lambda
+    Value: !GetAtt LookupGridCongestionFunction.Arn
+  
+  EstimateRoofCapacityFunctionArn:
+    Description: ARN of estimate_roof_capacity Lambda
+    Value: !GetAtt EstimateRoofCapacityFunction.Arn
+  
+  FindSimilarProjectsFunctionArn:
+    Description: ARN of find_similar_projects Lambda
+    Value: !GetAtt FindSimilarProjectsFunction.Arn
+  
+  GenerateFeasibilityBriefFunctionArn:
+    Description: ARN of generate_feasibility_brief Lambda
+    Value: !GetAtt GenerateFeasibilityBriefFunction.Arn

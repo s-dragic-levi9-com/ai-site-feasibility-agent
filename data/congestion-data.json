@@ -1,0 +1,63 @@
+{
+  "dataset_version": "2026-03-01",
+  "country": "NL",
+  "keys": "postcode_prefix",
+  "entries": [
+    {
+      "postcode_prefix": "10",
+      "region": "Amsterdam",
+      "congestion_level": "high",
+      "delay_months_min": 12,
+      "delay_months_max": 36,
+      "notes": "Urban area; limited capacity on main feeders"
+    },
+    {
+      "postcode_prefix": "25",
+      "region": "Den Haag",
+      "congestion_level": "medium",
+      "delay_months_min": 6,
+      "delay_months_max": 18,
+      "notes": "Mixed urban/suburban; moderate congestion"
+    },
+    {
+      "postcode_prefix": "30",
+      "region": "Rotterdam",
+      "congestion_level": "high",
+      "delay_months_min": 18,
+      "delay_months_max": 48,
+      "notes": "Synthetic; derived from public congestion maps. High industrial demand."
+    },
+    {
+      "postcode_prefix": "35",
+      "region": "Utrecht",
+      "congestion_level": "medium",
+      "delay_months_min": 8,
+      "delay_months_max": 24,
+      "notes": "Central hub; moderate congestion on peak feeders"
+    },
+    {
+      "postcode_prefix": "62",
+      "region": "Limburg",
+      "congestion_level": "low",
+      "delay_months_min": 2,
+      "delay_months_max": 8,
+      "notes": "Rural/industrial area; lower demand"
+    },
+    {
+      "postcode_prefix": "90",
+      "region": "Friesland",
+      "congestion_level": "low",
+      "delay_months_min": 1,
+      "delay_months_max": 6,
+      "notes": "Agricultural region; low congestion"
+    },
+    {
+      "postcode_prefix": "97",
+      "region": "Groningen",
+      "congestion_level": "low",
+      "delay_months_min": 2,
+      "delay_months_max": 8,
+      "notes": "Northern region; low to medium congestion"
+    }
+  ]
+}
