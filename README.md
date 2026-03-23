@@ -1,495 +1,370 @@
-# AI Site Feasibility Agent — Complete Implementation ✅
+# AI Site Feasibility Agent — Implementation Guide
 
 ## Overview
 
-A fully functional **AI Solar Feasibility Assessment Agent** with Next.js frontend, real-time SSE streaming, and AWS infrastructure (Bedrock Agent, Lambda tools, DynamoDB, S3).
+This is a fully functional MVP implementation of the AI Site Feasibility Agent as specified in `IDEA-2-SITE-FEASIBILITY-AGENT-ARCHITECTURE.md`.
 
-**Current Status:** ✅ **MVP WORKING** (running at http://localhost:3001)
+**What's included:**
+- ✅ Next.js frontend with chat UI, progress tracking, and brief card
+- ✅ Backend API routes with SSE streaming (`/api/chat`, `/api/approve`)
+- ✅ 4 Lambda tool implementations (grid congestion, roof capacity, similar projects, brief generation)
+- ✅ Synthetic data (congestion dataset, config, 5 case studies)
+- ✅ SAM template for AWS infrastructure
+- ✅ i18n support (English, Dutch)
+- ✅ TypeScript types and shared utilities
 
----
-
-## ✨ What's Completed
-
-### Frontend (Next.js 14 + React + TypeScript)
-- ✅ Beautiful chat UI with language selector (English/Dutch)
-- ✅ Real-time progress tracker showing tool execution
-- ✅ Feasibility brief card with all assessment sections
-- ✅ Approval button that stores to DynamoDB
-- ✅ SSE streaming for real-time updates
-- ✅ Tailwind CSS responsive design
-- ✅ i18n support (en-US, nl-NL)
-
-### Backend API Routes (Next.js)
-- ✅ `/api/chat` - Tool orchestration with SSE streaming
-- ✅ `/api/approve` - Brief storage and idempotent approvals
-- ✅ Mock tool implementations (realistic responses)
-- ✅ Structured logging for debugging
-
-### AWS Infrastructure
-- ✅ **Bedrock Agent**: `sunrock-feasibility-agent` (ID: `UBFUPYPH6`, Status: PREPARED)
-- ✅ **Bedrock Knowledge Base**: `KLSKAALYMG` (5 case studies indexed)
-- ✅ **Lambda Functions** (4 tools deployed):
-  - `lookup_grid_congestion` - Grid assessment
-  - `estimate_roof_capacity` - Solar capacity calculation
-  - `find_similar_projects` - RAG search over case studies
-  - `generate_feasibility_brief` - Report generation
-- ✅ **DynamoDB**: `ApprovedBriefs-dev` (90-day TTL, 50 GB on-demand)
-- ✅ **S3 Bucket**: `sunrock-feasibility-agent-dev-438357663775` (case studies)
-- ✅ **IAM Roles**: Least-privilege Lambda execution roles
-
-### Data & Configuration
-- ✅ 5 synthetic case studies (markdown format)
-- ✅ Congestion dataset (mock grid data)
-- ✅ Roof capacity heuristics config
-- ✅ All AWS parameters in `.env.local`
-- ✅ AWS credentials configured (SSO + session token)
-
-### Documentation
-- ✅ Architecture specification (14KB comprehensive doc)
-- ✅ SAM deployment guide
-- ✅ Chat input examples
-- ✅ Test data reference
-- ✅ Troubleshooting guides
+**What still needs your input:**
+- AWS Account ID, region
+- AWS Bedrock agent setup (AgentCore)
+- S3 bucket name, DynamoDB table name
+- Optional: live TenneT API integration (Phase 2)
 
 ---
 
-## 🚀 Quick Start
-
-### 1. Start the Frontend
-
-```bash
-cd frontend
-npm run dev
-```
-
-**Runs at:** `http://localhost:3001` (port 3000 in use? It auto-switches to 3001)
-
-### 2. Test the Chat
-
-1. Go to `http://localhost:3001`
-2. Type a message:
-   ```
-   "I have a 5000 m² warehouse in Amsterdam and want to assess solar feasibility"
-   ```
-3. Click "Assess"
-4. Watch real-time progress tracking
-5. View the generated feasibility brief
-6. Click "Approve" to store it
-
-### 3. Expected Flow
+## Project Structure
 
 ```
-User Input
-  ↓
-✓ Run started
-  ↓
-✓ Grid Congestion Analysis (0.5s)
-  ↓
-✓ Roof Capacity Estimation (0.4s)
-  ↓
-✓ Similar Projects Search (0.6s)
-  ↓
-✓ Brief Generation (0.3s)
-  ↓
-✓ Brief Card Displayed
-  ↓
-User Approves
-  ↓
-✓ Stored to DynamoDB
-✓ Success message with brief_id
-```
-
----
-
-## 📊 Current Architecture
-
-### Frontend Layer
-```
-Next.js 14 (React + TypeScript)
-  ├─ ChatWindow.tsx → User input
-  ├─ ProgressTracker.tsx → SSE event stream
-  └─ FeasibilityBriefCard.tsx → Results + Approve button
-```
-
-### Backend API Layer
-```
-Next.js API Routes
-  ├─ /api/chat → Orchestrates tools, streams SSE
-  └─ /api/approve → Stores to DynamoDB
-```
-
-### Data Layer
-```
-AWS Services
-  ├─ Bedrock Agent (UBFUPYPH6) → Multi-tool orchestration
-  ├─ Lambda Tools (4) → Grid, Roof, Projects, Brief
-  ├─ Bedrock KB (KLSKAALYMG) → Case studies RAG
-  ├─ DynamoDB → Approved briefs storage
-  └─ S3 → Case studies + config data
-```
-
----
-
-## 🔌 AWS Integration Status
-
-### Current Mode: **MVP (Mock Tools)**
-
-The backend uses mock tool implementations to:
-- ✅ Generate realistic responses
-- ✅ Avoid AWS SDK build errors
-- ✅ Provide instant feedback during development
-- ✅ Work without AWS credentials in `.env.local`
-
-### To Switch to Real Bedrock Agent
-
-Replace mock tools with actual AWS SDK calls:
-
-```typescript
-// Current: Mock
-const gridResult = {
-  congestion_level: 'high',
-  estimated_connection_delay_months: { min: 6, max: 24 }
-};
-
-// Future: Real Bedrock
-import { BedrockAgentRuntimeClient } from '@aws-sdk/client-bedrock-agent-runtime';
-const response = await bedrockClient.invokeAgent({
-  agentId: 'UBFUPYPH6',
-  sessionId: runId,
-  inputText: userMessage
-});
-```
-
-**To enable real integration:**
-1. Fix Next.js AWS SDK imports
-2. Add Bedrock agent invocation logic
-3. Update credentials handling
-4. Test with real Lambda tools
-
----
-
-## 📁 Project Structure
-
-```
-ai-site-feasibility-agent/
-├── frontend/                          # Next.js React app
+.
+├── frontend/
 │   ├── src/
 │   │   ├── app/
-│   │   │   ├── page.tsx              # Main chat UI
-│   │   │   ├── layout.tsx            # App layout
+│   │   │   ├── page.tsx                 # Main page (layout)
+│   │   │   ├── layout.tsx               # RootLayout
 │   │   │   └── api/
-│   │   │       ├── chat/route.ts     # POST /api/chat (SSE)
-│   │   │       └── approve/route.ts  # POST /api/approve
+│   │   │       ├── chat/route.ts        # POST /api/chat (SSE)
+│   │   │       └── approve/route.ts     # POST /api/approve
 │   │   ├── components/
-│   │   │   ├── ChatWindow.tsx        # Chat input
-│   │   │   ├── ProgressTracker.tsx   # Real-time progress
-│   │   │   └── FeasibilityBriefCard.tsx  # Brief card
-│   │   ├── types/index.ts            # TypeScript interfaces
-│   │   ├── utils/index.ts            # Helpers (ID gen, parsing, logging)
-│   │   ├── i18n/labels.ts            # i18n labels (EN/NL)
-│   │   └── styles/globals.css        # Tailwind CSS
+│   │   │   ├── ChatWindow.tsx           # Chat input UI
+│   │   │   ├── ProgressTracker.tsx      # Real-time progress
+│   │   │   └── FeasibilityBriefCard.tsx # Brief display + approve button
+│   │   ├── types/index.ts               # Shared TypeScript interfaces
+│   │   ├── utils/index.ts               # Utilities (ID gen, parsing, logging)
+│   │   ├── i18n/labels.ts               # i18n (NL/EN)
+│   │   └── styles/globals.css           # Tailwind CSS
 │   ├── package.json
 │   ├── tsconfig.json
 │   ├── next.config.js
-│   ├── tailwind.config.js
-│   └── .env.local                    # AWS params
-│
-├── lambdas/                           # AWS Lambda tools
-│   ├── lookup-grid-congestion/        # Grid congestion analysis
-│   ├── estimate-roof-capacity/        # Solar capacity estimation
-│   ├── find-similar-projects/         # Case study search
-│   ├── generate-feasibility-brief/    # Report generation
-│   └── types.ts                       # Shared types
-│
+│   ├── tailwind.config.ts
+│   └── .env.example
+├── lambdas/
+│   ├── lookup-grid-congestion/index.ts
+│   ├── estimate-roof-capacity/index.ts
+│   ├── find-similar-projects/index.ts
+│   ├── generate-feasibility-brief/index.ts
+│   └── types.ts                         # Shared types
 ├── infra/
-│   └── template.yaml                  # SAM CloudFormation (Lambda, DynamoDB, S3)
-│
+│   └── template.yaml                    # SAM CloudFormation template
 ├── data/
-│   ├── congestion-data.json           # Grid congestion mock data
-│   ├── config.json                    # Roof capacity heuristics
-│   └── case-studies/                  # 5 case study markdown files
-│
-└── docs/
-    ├── README.md (this file)
-    ├── IDEA-2-SITE-FEASIBILITY-AGENT-ARCHITECTURE.md
-    ├── FINAL_QUICK_START.md
-    ├── BUILD_ERROR_FIXED.md
-    ├── BACKEND_INTEGRATION_COMPLETE.md
-    └── ... (12+ other guides)
+│   ├── congestion-data.json             # Synthetic congestion dataset
+│   ├── config.json                      # Roof heuristics config
+│   └── case-studies/                    # 5 case study documents (MD)
+└── IDEA-2-SITE-FEASIBILITY-AGENT-ARCHITECTURE.md
 ```
 
 ---
 
-## 🛠 Environment Configuration
+## Quick Start (MVP/Demo Mode)
 
-### `.env.local` (Frontend)
+### 1. Prerequisites
+- Node.js 18+, npm
+- (Optional for now) AWS CLI v2
+
+### 2. Frontend Setup
 
 ```bash
-# API
-NEXT_PUBLIC_API_BASE_URL=http://localhost:3000
+cd frontend
+npm install
+cp .env.example .env.local
+# .env.local is pre-configured for local demo; no changes needed yet
+npm run dev
+```
 
-# AWS Account
-AWS_ACCOUNT_ID=438357663775
-AWS_REGION=eu-west-1
+Frontend runs at `http://localhost:3000`.
 
-# AWS Credentials (SSO)
-AWS_ACCESS_KEY_ID=ASAU/M89HE8AP5QL-X2XYQ
-AWS_SECRET_ACCESS_KEY=z72lnqhLN8HnHCppvV8lQy/+AP4Joaanmw9W8lqaf
-AWS_SESSION_TOKEN=IQoJb3JpZ2luX2VjEGwaCWV1LXdlc3QtMSJHMEUCIQCL6kwnWh...
+### 3. Test the Demo
 
-# Bedrock Agent
-AWS_BEDROCK_AGENT_ID=UBFUPYPH6
+1. Open `http://localhost:3000`
+2. Select language (English or Dutch)
+3. Enter a site description:
+   - "Logistics DC Rotterdam, 20,000 m², grid congestion issue"
+   - "Industrial warehouse Amsterdam, 8,000 m², reducing energy costs"
+4. Click "Assess"
+5. Watch real-time progress (SSE events)
+6. Review generated brief
+7. Click "Send to Sales" to approve
+
+**Demo mode uses mock tools** (no AWS required yet). Each tool simulates a 400–600ms response.
+
+---
+
+## Next Steps (Production Setup)
+
+To connect to real AWS services and deploy:
+
+### 1. Collect AWS Parameters
+
+You'll need to provide:
+
+```
+AWS_ACCOUNT_ID=<your-aws-account-id>
+AWS_REGION=<region-for-bedrock, e.g., us-east-1>
+BEDROCK_AGENT_ID=<created-in-bedrock-console>
+BEDROCK_AGENT_ALIAS_ID=<created-in-bedrock-console, usually TSTALIASID>
+```
+
+### 2. Deploy Infrastructure
+
+```bash
+cd infra
+
+# Build SAM template (creates S3, DynamoDB, Lambda functions)
+sam build
+
+# Deploy (guided)
+sam deploy --guided
+# Follow prompts:
+# - Stack name: sunrock-feasibility-agent-dev
+# - Region: (your region)
+# - Confirm changes before deploy: Y
+# - Allow SAM CLI to create IAM roles: Y
+```
+
+Outputs: S3 bucket name, DynamoDB table ARN, Lambda function ARNs.
+
+### 3. Upload Synthetic Data to S3
+
+```bash
+# After SAM deployment, use the S3 bucket name from outputs
+aws s3 cp data/congestion-data.json s3://<bucket-name>/congestion-data.json
+aws s3 cp data/config.json s3://<bucket-name>/config.json
+```
+
+### 4. Setup Bedrock Knowledge Base
+
+1. Go to AWS Bedrock console
+2. Create a Knowledge Base
+3. Add data source → S3 bucket with case studies from `data/case-studies/`
+4. Note the Knowledge Base ID and Agent ID (for `.env.local`)
+
+### 5. Create Bedrock Agent (AgentCore)
+
+1. AWS Bedrock console → Agents
+2. Create agent:
+   - Name: `sunrock-feasibility-agent`
+   - Model: Claude 3 Sonnet
+   - Action groups: Add your 4 Lambda functions
+3. Define tool schemas (use tool contract specs from architecture doc)
+4. Test agent in console
+5. Note Agent ID and Alias ID (TSTALIASID is the test alias)
+
+### 6. Update Frontend Environment
+
+```bash
+cd frontend
+# Edit .env.local with AWS credentials:
+NEXT_PUBLIC_API_BASE_URL=https://your-deployed-backend.com
+AWS_REGION=us-east-1
+AWS_BEDROCK_AGENT_ID=<agent-id>
 AWS_BEDROCK_AGENT_ALIAS_ID=TSTALIASID
-AWS_KNOWLEDGE_BASE_ID=KLSKAALYMG
-
-# AWS Resources
-AWS_S3_BUCKET_NAME=sunrock-feasibility-agent-dev-438357663775
 AWS_DYNAMODB_TABLE_NAME=ApprovedBriefs-dev
+AWS_S3_BUCKET_NAME=<bucket-name>
 ```
 
-All parameters are configured ✅
+### 7. Update Backend Routes
 
----
+Modify `/frontend/src/app/api/chat/route.ts`:
+- Replace mock tool calls with actual Lambda invocations via AWS SDK
+- Use Bedrock agent runtime to invoke AgentCore
+- Use real DynamoDB operations in `/api/approve`
 
-## 📡 API Endpoints
-
-### POST /api/chat
-
-**Request:**
-```json
-{
-  "message": "5000 m² warehouse in Amsterdam",
-  "locale": "en-US"
-}
-```
-
-**Response:** SSE Stream
-```
-data: {"type":"run.started","run_id":"run_xxx",...}
-data: {"type":"tool.started","tool":"lookup_grid_congestion",...}
-data: {"type":"tool.completed","tool":"lookup_grid_congestion","result":{...}}
-...
-data: {"type":"brief.generated","brief":{...}}
-data: {"type":"run.completed","status":"success"}
-```
-
-### POST /api/approve
-
-**Request:**
-```json
-{
-  "run_id": "run_xxx",
-  "brief": { ...full brief object... }
-}
-```
-
-**Response:**
-```json
-{
-  "brief_id": "brief_yyy",
-  "status": "approved",
-  "stored_at": "2026-03-20T15:00:00Z"
-}
-```
-
----
-
-## 🧪 Testing Examples
-
-### Example 1: Logistics Facility
-```
-"Logistics DC Rotterdam, 20,000 m², grid congestion issue"
-```
-
-### Example 2: Industrial Warehouse
-```
-"Industrial warehouse Amsterdam, 8,000 m², flat roof, reduce energy costs"
-```
-
-### Example 3: Office Building
-```
-"Our office building in Utrecht is 3,000 m² with mixed roof. 
-What's the solar potential?"
-```
-
-### Example 4: Detailed Input
-```
-"Site: Postcode 62, Country: NL
-Building: 5000 m² logistics facility
-Roof: flat, industrial
-Goal: Assess feasibility for 500 kWp solar installation"
-```
-
----
-
-## 🔐 Features
-
-### ✅ Real-Time Streaming
-- SSE for live progress updates
-- No polling delays
-- Proper connection management
-
-### ✅ Multi-Tool Orchestration
-- Sequential tool execution
-- Unified response handling
-- Fallback error handling
-
-### ✅ Data Persistence
-- DynamoDB storage with 90-day TTL
-- Idempotent approvals (no duplicates)
-- Structured item format for queries
-
-### ✅ Internationalization
-- English (en-US)
-- Dutch (nl-NL)
-- Locale selector in UI
-- Brief generation in selected language
-
-### ✅ Error Handling
-- Invalid site detection
-- Graceful failure modes
-- User-friendly error messages
-- Structured logging
-
----
-
-## 📊 Key Outputs
-
-### Feasibility Brief Structure
+Example:
 
 ```typescript
-{
-  tool_version: "1.0",
-  brief_version: "v1",
-  locale: "en-US" | "nl-NL",
-  run_id: string,
-  site: {
-    country: "NL",
-    postcode_prefix: "30",
-    address: "Amsterdam warehouse",
-    area_m2: 5000,
-    building_type: "logistics",
-    roof_type: "flat"
-  },
-  sections: {
-    executive_summary: string,
-    grid_assessment: {
-      level: "low" | "medium" | "high",
-      delay_months: { min: number, max: number },
-      mitigations: string[]
-    },
-    solar_potential: {
-      kwp_min: number,
-      kwp_max: number,
-      key_assumptions: string[]
-    },
-    recommended_next_steps: string[],
-    similar_references: Array<{ title: string, why_relevant: string }>,
-    disclaimer: string
-  },
-  confidence: number (0-1)
-}
+import { BedrockAgentRuntimeClient, InvokeAgentCommand } from "@aws-sdk/client-bedrock-agent-runtime";
+
+const bedrockClient = new BedrockAgentRuntimeClient({ region: process.env.AWS_REGION });
+const command = new InvokeAgentCommand({
+  agentId: process.env.AWS_BEDROCK_AGENT_ID,
+  agentAliasId: process.env.AWS_BEDROCK_AGENT_ALIAS_ID,
+  sessionId: runId,
+  inputText: userMessage,
+});
+const response = await bedrockClient.send(command);
 ```
 
----
+### 8. Deploy Backend
 
-## 🚀 Production Roadmap
-
-### Phase 1: MVP ✅ (Current)
-- [x] Frontend chat UI
-- [x] Backend API routes
-- [x] Mock tool implementations
-- [x] SSE streaming
-- [x] DynamoDB storage
-- [x] i18n support
-
-### Phase 2: Real AWS Integration (Next)
-- [ ] Bedrock Agent invocation
-- [ ] Real Lambda tool calls
-- [ ] AWS SDK setup in Next.js
-- [ ] End-to-end testing
-
-### Phase 3: Production Deployment
-- [ ] Vercel frontend deployment
-- [ ] Lambda backend deployment
-- [ ] Custom domain setup
-- [ ] CI/CD pipeline
-
-### Phase 4: Advanced Features
-- [ ] Live TenneT API integration
-- [ ] User authentication
-- [ ] Advanced analytics
-- [ ] CRM webhook integration
-
----
-
-## 🐛 Troubleshooting
-
-### UI Not Loading (Port 3001)
+**Option A: Vercel (Recommended for Next.js)**
 ```bash
-# Check if server is running
-curl http://localhost:3001
-
-# Restart dev server
-cd frontend && npm run dev
+npm install -g vercel
+vercel --env-file=.env.local
 ```
 
-### Message Not Sending
-- Check browser console (F12) for errors
-- Verify `.env.local` has all required variables
-- Check terminal for server-side errors
-
-### Approval Not Working
-- Verify DynamoDB table exists
-- Check IAM permissions
-- Look at server logs
-
-### Build Errors
-- Run `npm install` in frontend/
-- Delete `.next` folder: `rm -rf .next`
-- Restart dev server
+**Option B: AWS Lambda + API Gateway**
+```bash
+# Use serverless-next.js or CDK to wrap Next.js for Lambda
+npm install -g serverless
+# Configure serverless.yml
+serverless deploy
+```
 
 ---
 
-## 📚 Documentation Files
+## Architecture Decisions (Production)
 
-| File | Purpose |
-|------|---------|
-| `IDEA-2-SITE-FEASIBILITY-AGENT-ARCHITECTURE.md` | Full technical specification |
-| `FINAL_QUICK_START.md` | Quick testing guide |
-| `BUILD_ERROR_FIXED.md` | Build error resolution |
-| `BACKEND_INTEGRATION_COMPLETE.md` | Backend integration details |
-| `CHAT_INPUT_GUIDE.md` | Example test inputs |
-| `TEST_DATA_GUIDE.md` | Test data reference |
-| `AWS_PARAMETERS.md` | AWS setup reference |
-| `SAM_DEPLOYMENT_GUIDE.md` | Infrastructure deployment |
+### Bedrock Agent Integration
+
+The current implementation uses **mock tools locally**. To integrate real Bedrock Agents:
+
+1. **Action Group Definition** (JSON schema for each tool):
+   - Name: `lookup_grid_congestion`
+   - Input schema: `{ site: SiteInput }`
+   - Output schema: `{ GridCongestionOutput }`
+
+2. **Agent Invoke Pattern**:
+   ```
+   POST /api/chat
+   → Bedrock InvokeAgent
+   → Agent calls tools (Lambdas) adaptively
+   → Stream results back via SSE
+   ```
+
+3. **Session Management**:
+   - Use `run_id` as session identifier
+   - Bedrock tracks tool calls within session
+
+### Data Flow (Production)
+
+```
+User message
+  ↓
+POST /api/chat with SSE
+  ↓
+[Backend] InvokeAgent (Bedrock AgentCore)
+  ↓
+Agent decides: grid → roof → projects → brief
+  ↓
+[Each tool] Lambda call
+  ↓
+Lambda reads/processes:
+  - S3: congestion-data.json, config.json
+  - Knowledge Base: case studies
+  ↓
+Tool returns result to agent
+  ↓
+Agent orchestrates next step
+  ↓
+Stream SSE events to frontend:
+  - tool.started
+  - tool.completed
+  - brief.generated
+  - run.completed
+  ↓
+Frontend renders brief card
+  ↓
+User clicks approve
+  ↓
+POST /api/approve
+  ↓
+DynamoDB store (brief, status=approved)
+```
 
 ---
 
-## ✅ Checklist for Testing
+## Testing
 
-- [x] Frontend starts at http://localhost:3001
-- [x] Chat input accepts text
-- [x] Clicking "Assess" sends message
-- [x] Progress events stream in real-time
-- [x] Feasibility brief appears
-- [x] All brief sections populated
-- [x] "Approve" button works
-- [x] Brief stored in DynamoDB
-- [x] Language toggle works (EN/NL)
+### Local Unit Tests (Coming Soon)
+
+Create `frontend/src/utils/__tests__/index.test.ts`:
+
+```typescript
+import { extractSiteFromMessage, generateRunId } from '../index';
+
+describe('Utils', () => {
+  test('extractSiteFromMessage parses area', () => {
+    const msg = 'Logistics DC Rotterdam, 20.000 m², congestion';
+    const result = extractSiteFromMessage(msg);
+    expect(result.area_m2).toBe(20000);
+  });
+
+  test('generateRunId creates unique IDs', () => {
+    const id1 = generateRunId();
+    const id2 = generateRunId();
+    expect(id1).not.toBe(id2);
+    expect(id1).toMatch(/^run_/);
+  });
+});
+```
+
+Run: `npm test`
+
+### E2E Tests (Coming Soon)
+
+Use Cypress or Playwright to test full flow:
+1. Fill chat
+2. Assert progress events stream
+3. Assert brief card renders
+4. Assert approval works
 
 ---
 
-## 🎉 Status: MVP READY
+## Troubleshooting
 
-**The AI Site Feasibility Agent is fully functional and ready for:**
-- ✅ User testing
-- ✅ Demo presentations
-- ✅ AWS integration completion
-- ✅ Production deployment planning
+### "Tool failed" errors in demo
 
-**Next time:** Real Bedrock Agent integration or production deployment!
+- Check `frontend/src/app/api/chat/route.ts` mock tool logic
+- Ensure `data/congestion-data.json` is valid JSON
+
+### DynamoDB errors in production
+
+- Verify IAM role has `dynamodb:PutItem`, `dynamodb:Query`
+- Check table name matches `AWS_DYNAMODB_TABLE_NAME`
+
+### Bedrock agent not calling tools
+
+- Verify Action Group schemas match tool signatures
+- Test tool invocation directly in Bedrock console
+
+### SSE not streaming
+
+- Check browser DevTools Network tab for SSE response
+- Verify `Content-Type: text/event-stream` header
 
 ---
 
-**Built with ❤️ | March 20, 2026**
+## Parameters You'll Need to Provide
+
+After implementation, collect and provide:
+
+| Parameter | Example | Purpose |
+|-----------|---------|---------|
+| `AWS_ACCOUNT_ID` | `123456789012` | AWS account for IAM/billing |
+| `AWS_REGION` | `us-east-1` | Bedrock must be in a region with AgentCore support |
+| `BEDROCK_AGENT_ID` | `XXXXXYYYYY` | Created in Bedrock console |
+| `BEDROCK_AGENT_ALIAS_ID` | `TSTALIASID` | Test alias (or production alias ID) |
+| `S3_BUCKET_NAME` | `sunrock-feasibility-agent-dev-123456789012` | Created by SAM template |
+| `DYNAMODB_TABLE_NAME` | `ApprovedBriefs-dev` | Created by SAM template |
+| `KNOWLEDGE_BASE_ID` | `KBXXXXXX` | Bedrock Knowledge Base for case studies |
+
+Once you provide these, I'll:
+1. Update backend API routes to use real AWS services
+2. Configure Bedrock agent schemas
+3. Test end-to-end integration
+
+---
+
+## Next Phase (Post-MVP)
+
+- [ ] Live TenneT congestion API integration
+- [ ] Satellite/aerial roof measurement (Google Maps API)
+- [ ] Real case study sync from CMS
+- [ ] User authentication (Member login)
+- [ ] Brief versioning & edit history
+- [ ] CRM webhook integration (Pipedrive/HubSpot)
+- [ ] Advanced analytics (usage, conversion rates)
+
+---
+
+## Contact
+
+For questions about implementation or architecture, refer to `IDEA-2-SITE-FEASIBILITY-AGENT-ARCHITECTURE.md`.

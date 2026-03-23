@@ -13,12 +13,12 @@ Parameters:
   
   AwsRegion:
     Type: String
-    Default: us-east-1
+    Default: eu-west-1
     Description: AWS region for Bedrock and other services
 
 Globals:
   Function:
-    Timeout: 30
+    Timeout: 60
     MemorySize: 512
     Runtime: nodejs18.x
     Environment:
@@ -91,7 +91,10 @@ Resources:
               - Effect: Allow
                 Action:
                   - s3:GetObject
-                Resource: !Sub '${FeasibilityAgentBucket.Arn}/*'
+                  - s3:ListBucket
+                Resource:
+                  - !Sub '${FeasibilityAgentBucket.Arn}'
+                  - !Sub '${FeasibilityAgentBucket.Arn}/*'
         - PolicyName: DynamoDBAccess
           PolicyDocument:
             Version: '2012-10-17'
@@ -101,7 +104,10 @@ Resources:
                   - dynamodb:GetItem
                   - dynamodb:PutItem
                   - dynamodb:Query
-                Resource: !GetAtt ApprovedBriefsTable.Arn
+                  - dynamodb:Scan
+                Resource: 
+                  - !GetAtt ApprovedBriefsTable.Arn
+                  - !Sub '${ApprovedBriefsTable.Arn}/index/*'
         - PolicyName: BedrockAccess
           PolicyDocument:
             Version: '2012-10-17'
@@ -109,8 +115,20 @@ Resources:
               - Effect: Allow
                 Action:
                   - bedrock:InvokeModel
+                  - bedrock:InvokeAgent
                   - bedrock-runtime:InvokeAgent
+                  - bedrock-runtime:RetrieveAndGenerate
                 Resource: '*'
+        - PolicyName: CloudWatchLogs
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogGroup
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: 'arn:aws:logs:*:*:*'
 
   # Lambda 1: lookup_grid_congestion
   LookupGridCongestionFunction:
