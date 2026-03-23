@@ -12,6 +12,7 @@ frontend/node_modules/
 frontend/.next/
 dist/
 build/
+development-docs/
 
 # Package manager lock files (optional - choose one approach)
 # Uncomment if you want to commit lock files:
