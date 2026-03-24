@@ -30,7 +30,6 @@ const cityToPostcodeMap: Record<string, string> = {
   amsterdam: '10',
   'den haag': '25',
   'the hague': '25',
-  rotterdam: '30',
   utrecht: '35',
   groningen: '97',
   friesland: '90',
@@ -52,6 +51,14 @@ export function extractSiteFromMessage(message: string): Partial<Record<string, 
   const postcode = extractPostcodePrefix(message);
   if (postcode) {
     result.postcode_prefix = postcode;
+  } else {
+    // If no explicit postcode, try to infer from city name
+    for (const city of Object.keys(cityToPostcodeMap)) {
+      if (message.toLowerCase().includes(city)) {
+        result.postcode_prefix = cityToPostcodeMap[city];
+        break;
+      }
+    }
   }
 
   // Try to extract area (m² or m2)

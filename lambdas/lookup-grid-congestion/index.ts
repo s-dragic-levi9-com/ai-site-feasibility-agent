@@ -58,11 +58,25 @@ const CONGESTION_DATA: Record<string, any> = {
   },
 };
 
-export async function handler(event: LookupGridCongestionInput): Promise<GridCongestionOutput> {
-  const { site } = event;
+export async function handler(event: any): Promise<any> {
+  // Handle both direct invocation and API Gateway Lambda Proxy integration
+  let payload = event;
+  if (event.body) {
+    try {
+      payload = typeof event.body === 'string' ? JSON.parse(event.body) : event.body;
+    } catch (e) {
+      return { statusCode: 400, body: JSON.stringify({ error: "Invalid JSON body" }) };
+    }
+  }
+
+  const { site } = payload;
   
-  if (!site.country || !site.postcode_prefix || !site.address) {
-    throw new Error('Missing required fields: country, postcode_prefix, address');
+  if (!site || !site.country || !site.postcode_prefix || !site.address) {
+    const errorMsg = 'Missing required fields: country, postcode_prefix, address';
+    if (event.requestContext || event.httpMethod) {
+      return { statusCode: 400, body: JSON.stringify({ error: errorMsg }) };
+    }
+    throw new Error(errorMsg);
   }
 
   const postcode = site.postcode_prefix;
@@ -94,6 +108,18 @@ export async function handler(event: LookupGridCongestionInput): Promise<GridCon
       'Phased deployment can reduce effective delays by 30-40% in high-congestion zones.',
     ],
   };
+
+  // If invoked via API Gateway Proxy
+  if (event.requestContext || event.httpMethod) {
+    return {
+      statusCode: 200,
+      headers: {
+        "Content-Type": "application/json",
+        "Access-Control-Allow-Origin": "*"
+      },
+      body: JSON.stringify(output)
+    };
+  }
 
   return output;
 }

@@ -99,8 +99,18 @@ const MOCK_CASE_STUDIES: CaseStudyMatch[] = [
   },
 ];
 
-export async function handler(event: FindSimilarProjectsInput): Promise<SimilarProjectsOutput> {
-  const { query, filters = {}, k = 5 } = event;
+export async function handler(event: any): Promise<any> {
+  // Handle both direct invocation and API Gateway Lambda Proxy integration
+  let payload = event;
+  if (event.body) {
+    try {
+      payload = typeof event.body === 'string' ? JSON.parse(event.body) : event.body;
+    } catch (e) {
+      return { statusCode: 400, body: JSON.stringify({ error: "Invalid JSON body" }) };
+    }
+  }
+
+  const { query, filters = {}, k = 5 } = payload;
 
   // Filter by country (default NL)
   const country = filters.country || 'NL';
@@ -117,6 +127,18 @@ export async function handler(event: FindSimilarProjectsInput): Promise<SimilarP
     matches,
     confidence: 0.75,
   };
+
+  // If invoked via API Gateway Proxy
+  if (event.requestContext || event.httpMethod) {
+    return {
+      statusCode: 200,
+      headers: {
+        "Content-Type": "application/json",
+        "Access-Control-Allow-Origin": "*"
+      },
+      body: JSON.stringify(output)
+    };
+  }
 
   return output;
 }

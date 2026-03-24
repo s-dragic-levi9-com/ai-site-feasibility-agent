@@ -104,13 +104,23 @@ function congestionLabel(level: string, locale: Locale): string {
   return level === 'high' ? 'High' : level === 'medium' ? 'Medium' : 'Low';
 }
 
-export async function handler(event: GenerateFeasibilityBriefInput): Promise<FeasibilityBrief> {
-  const { locale, site, inputs, policy } = event;
+export async function handler(event: any): Promise<any> {
+  // Handle both direct invocation and API Gateway Lambda Proxy integration
+  let payload = event;
+  if (event.body) {
+    try {
+      payload = typeof event.body === 'string' ? JSON.parse(event.body) : event.body;
+    } catch (e) {
+      return { statusCode: 400, body: JSON.stringify({ error: "Invalid JSON body" }) };
+    }
+  }
+
+  const { locale, site, inputs, policy } = payload;
   const copy = getCopy(locale);
 
-  const gridOutput = inputs.grid;
-  const roofOutput = inputs.roof;
-  const projectsOutput = inputs.similar_projects;
+  const gridOutput = inputs.grid || inputs.gridResult || {};
+  const roofOutput = inputs.roof || inputs.roofResult || { kwp_estimate: { min: 0, max: 0 } };
+  const projectsOutput = inputs.similar_projects || inputs.projectsResult || { matches: [] };
 
   const kwpMin = roofOutput.kwp_estimate.min;
   const kwpMax = roofOutput.kwp_estimate.max;
@@ -121,7 +131,7 @@ export async function handler(event: GenerateFeasibilityBriefInput): Promise<Fea
 
     grid_assessment: {
       level: congestionLabel(congestionLevel, locale),
-      delay_months: gridOutput.estimated_connection_delay_months,
+      delay_months: gridOutput.estimated_connection_delay_months || { min: 0, max: 0 },
       mitigations: (copy.gridMitigations as any)[congestionLevel] || copy.gridMitigations.medium,
     },
 
@@ -153,6 +163,18 @@ export async function handler(event: GenerateFeasibilityBriefInput): Promise<Fea
     sections,
     confidence: Math.min(gridOutput.confidence, roofOutput.confidence, projectsOutput.confidence),
   };
+
+  // If invoked via API Gateway Proxy
+  if (event.requestContext || event.httpMethod) {
+    return {
+      statusCode: 200,
+      headers: {
+        "Content-Type": "application/json",
+        "Access-Control-Allow-Origin": "*"
+      },
+      body: JSON.stringify(brief)
+    };
+  }
 
   return brief;
 }

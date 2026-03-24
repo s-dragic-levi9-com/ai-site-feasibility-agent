@@ -60,14 +60,23 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   console.log('[API] Run ID:', runId, 'Locale:', locale);
 
   let site: Partial<SiteInput> = body.site || {};
-  site.country = site.country || 'NL';
-  site.address = site.address || body.message.split('\n')[0];
-
   const extracted = extractSiteFromMessage(body.message);
   site = { ...site, ...extracted };
 
-  site.postcode_prefix = site.postcode_prefix || '30';
-  site.area_m2 = site.area_m2 || 5000;
+  // Validate required parameters instead of using hard-coded defaults
+  const missingParams: string[] = [];
+  if (!site.postcode_prefix) missingParams.push('postcode or city (e.g., "30" or "Rotterdam")');
+  if (!site.area_m2) missingParams.push('roof area (e.g., "5000 m2")');
+
+  if (missingParams.length > 0) {
+    const errorMsg = `It looks like I need a bit more information to run the feasibility assessment. Could you please provide the ${missingParams.join(' and ')}? For example: "Logistics DC Rotterdam, 20,000 m2"`;
+    console.log(`[API] Validation failed: ${errorMsg}`);
+    return NextResponse.json({ error: errorMsg }, { status: 400 });
+  }
+
+  // Set default values for optional parameters
+  site.country = site.country || 'NL';
+  site.address = site.address || body.message.split('\n')[0];
   site.building_type = (site.building_type as any) || 'other';
 
   const fullSite: SiteInput = {

@@ -38,7 +38,14 @@ export default function Home() {
       });
 
       if (!response.ok || !response.body) {
-        throw new Error('Network error');
+        let errorMsg = 'Network error';
+        try {
+          const errorData = await response.json();
+          if (errorData.error) errorMsg = errorData.error;
+        } catch (e) {
+          // Ignore json parse errors
+        }
+        throw new Error(errorMsg);
       }
 
       const reader = response.body.getReader();

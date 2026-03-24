@@ -45,11 +45,25 @@ const CONFIG = {
   },
 };
 
-export async function handler(event: EstimateRoofCapacityInput): Promise<RoofCapacityOutput> {
-  const { site, parameters } = event;
+export async function handler(event: any): Promise<any> {
+  // Handle both direct invocation and API Gateway Lambda Proxy integration
+  let payload = event;
+  if (event.body) {
+    try {
+      payload = typeof event.body === 'string' ? JSON.parse(event.body) : event.body;
+    } catch (e) {
+      return { statusCode: 400, body: JSON.stringify({ error: "Invalid JSON body" }) };
+    }
+  }
+
+  const { site, parameters } = payload;
 
   if (!site.area_m2) {
-    throw new Error('Missing required field: area_m2');
+    const errorMsg = 'Missing required field: area_m2';
+    if (event.requestContext || event.httpMethod) {
+      return { statusCode: 400, body: JSON.stringify({ error: errorMsg }) };
+    }
+    throw new Error(errorMsg);
   }
 
   const buildingType = (site.building_type || 'other') as string;
@@ -88,6 +102,18 @@ export async function handler(event: EstimateRoofCapacityInput): Promise<RoofCap
       'Phased deployment recommended in high-congestion zones to reduce grid connection delays.',
     ],
   };
+
+  // If invoked via API Gateway Proxy
+  if (event.requestContext || event.httpMethod) {
+    return {
+      statusCode: 200,
+      headers: {
+        "Content-Type": "application/json",
+        "Access-Control-Allow-Origin": "*"
+      },
+      body: JSON.stringify(output)
+    };
+  }
 
   return output;
 }
