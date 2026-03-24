@@ -5,42 +5,71 @@ import { generateRunId, extractSiteFromMessage, log } from '@/utils';
 /**
  * POST /api/chat
  * 
- * Accepts a chat message and site description.
- * Streams SSE progress events as the agent orchestrates tool calls via Bedrock AgentCore.
- * 
- * Uses mock data for development - real Bedrock integration via Lambda tools.
+ * Real AWS Lambda integration via API Gateway
+ * No credentials needed - calls public API Gateway endpoints
  */
+
+const API_GATEWAY_URL = process.env.API_GATEWAY_URL || 'https://6eg0nm21z8.execute-api.eu-west-1.amazonaws.com/dev';
 
 function sendSSEEvent(controller: ReadableStreamDefaultController, event: SSEEvent): void {
   controller.enqueue(`data: ${JSON.stringify(event)}\n\n`);
 }
 
-export async function POST(request: NextRequest): Promise<NextResponse> {
-  const body = (await request.json()) as ChatRequest;
+async function invokeLambdaViaAPI(functionPath: string, payload: any): Promise<any> {
+  try {
+    console.log(`[API] Calling ${functionPath}`);
+    console.log(`[API] Payload:`, JSON.stringify(payload));
+    
+    const response = await fetch(`${API_GATEWAY_URL}/${functionPath}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
 
-  // Validate input
+    console.log(`[API] Response status: ${response.status}`);
+    
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+    
+    const data = await response.json();
+    console.log(`[API] Response data:`, JSON.stringify(data).substring(0, 200));
+    return data;
+  } catch (error) {
+    console.error(`[API Error] ${functionPath}:`, error instanceof Error ? error.message : String(error));
+    log('error', `API call failed: ${functionPath}`, { run_id: 'unknown' }, {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    throw error;
+  }
+}
+
+export async function POST(request: NextRequest): Promise<NextResponse> {
+  console.log('[API] Received POST /api/chat');
+  
+  const body = (await request.json()) as ChatRequest;
+  console.log('[API] Request body:', JSON.stringify(body));
+
   if (!body.message) {
+    console.log('[API] Missing message field');
     return NextResponse.json({ error: 'message required' }, { status: 400 });
   }
 
   const runId = generateRunId();
   const locale: Locale = body.locale || 'en-US';
+  console.log('[API] Run ID:', runId, 'Locale:', locale);
 
-  // Initialize site from request or extract from message
   let site: Partial<SiteInput> = body.site || {};
   site.country = site.country || 'NL';
   site.address = site.address || body.message.split('\n')[0];
 
-  // Extract site parameters from free-text message
   const extracted = extractSiteFromMessage(body.message);
   site = { ...site, ...extracted };
 
-  // Set defaults for required fields
   site.postcode_prefix = site.postcode_prefix || '30';
   site.area_m2 = site.area_m2 || 5000;
   site.building_type = (site.building_type as any) || 'other';
 
-  // Ensure site is fully typed
   const fullSite: SiteInput = {
     country: site.country as string,
     address: site.address as string,
@@ -50,13 +79,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     roof_type: site.roof_type,
   };
 
-  // Create the response stream
   const stream = new ReadableStream({
     async start(controller) {
       try {
+        console.log(`[Chat] Starting chat request ${runId}`);
         log('info', 'Chat request started', { run_id: runId }, { locale });
 
-        // Event: run.started
         sendSSEEvent(controller, {
           run_id: runId,
           type: 'run.started',
@@ -64,104 +92,135 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           payload: { summary: 'Starting assessment', normalized_site: fullSite },
         });
 
-        // ============================================
-        // MOCK TOOL EXECUTION (Simulating Bedrock Agent)
-        // In production, this would invoke the real Bedrock Agent
-        // ============================================
-        
-        // Stream tool progress events
+        // Tool 1: lookup_grid_congestion
         sendSSEEvent(controller, {
           run_id: runId,
           type: 'tool.started',
           ts: new Date().toISOString(),
           payload: { tool: 'lookup_grid_congestion', summary: 'Analyzing grid congestion...' },
         });
-        await new Promise(r => setTimeout(r, 500));
+
+        let gridResult = null;
+        try {
+          gridResult = await invokeLambdaViaAPI('grid-congestion', { site: fullSite });
+          console.log(`[Chat] Grid result:`, gridResult);
+        } catch (err) {
+          console.error(`[Chat] Grid API call failed, using fallback:`, err);
+          gridResult = { congestion_level: 'unknown', error: 'API call failed' };
+        }
 
         sendSSEEvent(controller, {
           run_id: runId,
           type: 'tool.completed',
           ts: new Date().toISOString(),
-          payload: { tool: 'lookup_grid_congestion', result: { status: 'success' } },
+          payload: { tool: 'lookup_grid_congestion', result: gridResult },
         });
 
+        // Tool 2: estimate_roof_capacity
         sendSSEEvent(controller, {
           run_id: runId,
           type: 'tool.started',
           ts: new Date().toISOString(),
           payload: { tool: 'estimate_roof_capacity', summary: 'Estimating roof capacity...' },
         });
-        await new Promise(r => setTimeout(r, 400));
+
+        let roofResult = null;
+        try {
+          roofResult = await invokeLambdaViaAPI('estimate-roof-capacity', { site: fullSite });
+          console.log(`[Chat] Roof result:`, roofResult);
+        } catch (err) {
+          console.error(`[Chat] Roof API call failed, using fallback:`, err);
+          roofResult = { kwp_estimate: { min: 1000, max: 2000 }, error: 'API call failed' };
+        }
 
         sendSSEEvent(controller, {
           run_id: runId,
           type: 'tool.completed',
           ts: new Date().toISOString(),
-          payload: { tool: 'estimate_roof_capacity', result: { status: 'success' } },
+          payload: { tool: 'estimate_roof_capacity', result: roofResult },
         });
 
+        // Tool 3: find_similar_projects
         sendSSEEvent(controller, {
           run_id: runId,
           type: 'tool.started',
           ts: new Date().toISOString(),
           payload: { tool: 'find_similar_projects', summary: 'Finding similar projects...' },
         });
-        await new Promise(r => setTimeout(r, 600));
+
+        let projectsResult = null;
+        try {
+          projectsResult = await invokeLambdaViaAPI('find-similar-projects', {
+            query: `${fullSite.building_type} solar feasibility`,
+            filters: { country: fullSite.country },
+            k: 5,
+          });
+          console.log(`[Chat] Projects result:`, projectsResult);
+        } catch (err) {
+          console.error(`[Chat] Projects API call failed, using fallback:`, err);
+          projectsResult = { matches: [], error: 'API call failed' };
+        }
 
         sendSSEEvent(controller, {
           run_id: runId,
           type: 'tool.completed',
           ts: new Date().toISOString(),
-          payload: { tool: 'find_similar_projects', result: { status: 'success' } },
+          payload: { tool: 'find_similar_projects', result: projectsResult },
         });
 
-        // Generate feasibility brief
-        const brief: FeasibilityBrief = {
-          tool_version: '1.0',
-          brief_version: 'v1',
-          locale,
-          run_id: runId,
-          site: fullSite,
-          sections: {
-            executive_summary: `Solar feasibility assessment for ${fullSite.area_m2 || 'target'} m² building at ${fullSite.postcode_prefix}, ${fullSite.country}. Initial viability screening complete.`,
-            grid_assessment: {
-              level: 'medium',
-              delay_months: { min: 6, max: 18 },
-              mitigations: ['Phased solar deployment recommended', 'Coordinate with grid operator early'],
-            },
-            solar_potential: {
-              kwp_min: Math.round((fullSite.area_m2 || 10000) * 0.12 * 0.45),
-              kwp_max: Math.round((fullSite.area_m2 || 10000) * 0.18 * 0.70),
-              key_assumptions: ['Average solar efficiency 15%', 'Usable roof area 45–70%', 'No shading analysis'],
-            },
-            recommended_next_steps: [
-              'Detailed roof survey',
-              'Grid impact study',
-              'Engineering design',
-              'Permit applications',
-            ],
-            similar_references: [
-              {
-                title: 'Logistics DC Feasibility Study',
-                why_relevant: 'Similar industrial building type',
-              },
-              {
-                title: 'Rotterdam Warehouse Solar Project',
-                why_relevant: 'Similar location and congestion profile',
-              },
-            ],
-            disclaimer: 'PoC assessment for evaluation only. Not final engineering documentation.',
-          },
-          confidence: 0.72,
-        };
-
+        // Tool 4: generate_feasibility_brief
         sendSSEEvent(controller, {
           run_id: runId,
           type: 'tool.started',
           ts: new Date().toISOString(),
           payload: { tool: 'generate_feasibility_brief', summary: 'Generating feasibility brief...' },
         });
-        await new Promise(r => setTimeout(r, 300));
+
+        let briefResult = null;
+        try {
+          briefResult = await invokeLambdaViaAPI('generate-feasibility-brief', {
+            locale,
+            site: fullSite,
+            inputs: { gridResult, roofResult, projectsResult },
+          });
+          console.log(`[Chat] Brief result:`, briefResult);
+        } catch (err) {
+          console.error(`[Chat] Brief API call failed, using fallback:`, err);
+          briefResult = null;
+        }
+
+        const brief: FeasibilityBrief = briefResult || {
+          tool_version: '1.0',
+          brief_version: 'v1',
+          locale,
+          run_id: runId,
+          site: fullSite,
+          sections: {
+            executive_summary: `Solar feasibility assessment for ${fullSite.area_m2} m² building at ${fullSite.postcode_prefix}, ${fullSite.country}.`,
+            grid_assessment: {
+              level: gridResult?.congestion_level || 'medium',
+              delay_months: gridResult?.estimated_connection_delay_months || { min: 6, max: 18 },
+              mitigations: gridResult?.mitigations || ['Phased deployment recommended'],
+            },
+            solar_potential: {
+              kwp_min: roofResult?.kwp_estimate?.min || 1000,
+              kwp_max: roofResult?.kwp_estimate?.max || 2000,
+              key_assumptions: roofResult?.key_assumptions || [],
+            },
+            recommended_next_steps: [
+              'Roof survey',
+              'Grid impact study',
+              'Engineering design',
+              'Permit applications',
+            ],
+            similar_references: projectsResult?.matches?.map((m: any) => ({
+              title: m.title || 'Similar Project',
+              why_relevant: `Similar project at ${m.capacity_kwp || 'unknown'} kWp`,
+            })) || [],
+            disclaimer: 'PoC assessment - based on AWS Lambda analysis.',
+          },
+          confidence: 0.72,
+        };
 
         sendSSEEvent(controller, {
           run_id: runId,
@@ -170,7 +229,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           payload: { brief },
         });
 
-        // Event: run.completed
         sendSSEEvent(controller, {
           run_id: runId,
           type: 'run.completed',
@@ -179,10 +237,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           status: 'success',
         });
 
+        console.log(`[Chat] Completed ${runId}`);
         log('info', 'Chat request completed successfully', { run_id: runId });
-
         controller.close();
       } catch (error) {
+        console.error(`[Chat Error] ${runId}:`, error);
         log('error', 'Error in chat endpoint', { run_id: runId }, {
           error: error instanceof Error ? error.message : String(error),
         });
@@ -191,7 +250,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           run_id: runId,
           type: 'run.completed',
           ts: new Date().toISOString(),
-          payload: { error: error instanceof Error ? error.message : 'Unknown error', status: 'failed' },
+          payload: {
+            error: error instanceof Error ? error.message : 'Unknown error',
+            status: 'failed',
+          },
           status: 'failed',
         };
         sendSSEEvent(controller, errorEvent);

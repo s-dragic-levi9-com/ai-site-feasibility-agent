@@ -1,4 +1,4 @@
-import { FeasibilityBrief, Locale, SiteInput, FeasibilityBriefSection, GridCongestionOutput, RoofCapacityOutput, SimilarProjectsOutput } from '../types/index';
+import type { FeasibilityBrief, Locale, SiteInput, FeasibilityBriefSection, GridCongestionOutput, RoofCapacityOutput, SimilarProjectsOutput } from '../types';
 
 /**
  * Lambda: generate_feasibility_brief

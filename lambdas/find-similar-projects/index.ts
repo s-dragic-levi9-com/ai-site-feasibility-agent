@@ -1,4 +1,4 @@
-import { SimilarProjectsOutput, CaseStudyMatch } from '../types/index';
+import type { SimilarProjectsOutput, CaseStudyMatch } from '../types';
 
 /**
  * Lambda: find_similar_projects

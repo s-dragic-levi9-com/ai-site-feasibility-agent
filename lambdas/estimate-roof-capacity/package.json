@@ -1,0 +1,7 @@
+{
+  "name": "estimate-roof-capacity",
+  "version": "1.0.0",
+  "description": "Lambda function for roof capacity estimation",
+  "main": "index.js",
+  "dependencies": {}
+}

@@ -141,6 +141,14 @@ Resources:
       Environment:
         Variables:
           S3_BUCKET: !Ref FeasibilityAgentBucket
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        EntryPoints:
+          - index.ts
+        Target: 'es2020'
+        Minify: false
+        Sourcemap: true
 
   # Lambda 2: estimate_roof_capacity
   EstimateRoofCapacityFunction:
@@ -153,6 +161,14 @@ Resources:
       Environment:
         Variables:
           S3_BUCKET: !Ref FeasibilityAgentBucket
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        EntryPoints:
+          - index.ts
+        Target: 'es2020'
+        Minify: false
+        Sourcemap: true
 
   # Lambda 3: find_similar_projects
   FindSimilarProjectsFunction:
@@ -162,6 +178,15 @@ Resources:
       CodeUri: ../lambdas/find-similar-projects
       Handler: index.handler
       Role: !GetAtt LambdaExecutionRole.Arn
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        EntryPoints:
+          - index.ts
+        Target: 'es2020'
+        Minify: false
+        Sourcemap: true
+
 
   # Lambda 4: generate_feasibility_brief
   GenerateFeasibilityBriefFunction:
@@ -171,6 +196,15 @@ Resources:
       CodeUri: ../lambdas/generate-feasibility-brief
       Handler: index.handler
       Role: !GetAtt LambdaExecutionRole.Arn
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        EntryPoints:
+          - index.ts
+        Target: 'es2020'
+        Minify: false
+        Sourcemap: true
+
 
   # Bedrock Knowledge Base (for case studies)
   # Note: This would need to be created separately or via Bedrock console

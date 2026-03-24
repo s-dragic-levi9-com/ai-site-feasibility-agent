@@ -1,4 +1,4 @@
-import { GridCongestionOutput, SiteInput } from '../types/index';
+import type { GridCongestionOutput, SiteInput } from '../types';
 
 /**
  * Lambda: lookup_grid_congestion

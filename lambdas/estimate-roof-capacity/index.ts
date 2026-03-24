@@ -1,4 +1,4 @@
-import { RoofCapacityOutput, SiteInput } from '../types/index';
+import type { RoofCapacityOutput, SiteInput } from '../types';
 
 /**
  * Lambda: estimate_roof_capacity
